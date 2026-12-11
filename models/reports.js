@@ -1,6 +1,7 @@
 import { compileQuery } from './query-engine.js';
 import { sourceReports } from '../reports/generated.js';
 import { currentSource } from './source-selection.js';
+import { sourceInfo } from './data-layer.js';
 
 // Ready-made reports, matched to whatever tables exist in the warehouse.
 // A report names the tables it needs by schema.name (any database) and its
@@ -56,7 +57,7 @@ export function createReports({ catalog, freshness, builtins = [] }) {
   function sourcesOf(report) {
     const sources = report.tables.map((id) => {
       const table = catalog.get(id);
-      return { id, label: table?.label || id, ...(freshness.brief(id) || {}) };
+      return { ...sourceInfo(table, id), ...(freshness.brief(id) || {}) };
     });
     const rank = { stale: 3, aging: 2, unknown: 1, untracked: 1, historical: 1, fresh: 0 };
     const worst = sources.reduce((acc, s) => ((rank[s.status] ?? 1) > (rank[acc?.status] ?? -1) ? s : acc), null);

@@ -95,7 +95,7 @@ export function createCatalog({ warehouse, dataDir, log = console }) {
         const description = describeTable({ schema: row.s, name: row.t, type });
         tables.set(id, {
           id, database, schema: row.s, name: row.t, type, isDefaultDatabase: isDefault,
-          label: description.label, layer: description.layer, source: description.source,
+          ...description,
           columns: [],
         });
       }

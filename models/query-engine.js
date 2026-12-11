@@ -1,5 +1,6 @@
 import { quoteName } from './catalog.js';
 import { splitWords } from './naming.js';
+import { sourceInfo } from './data-layer.js';
 
 // Compiles a JSON query spec into one parameterized, read-only T-SQL
 // statement. Every table and column is looked up in the catalog (an
@@ -195,7 +196,8 @@ export async function runQuery(spec, { catalog, warehouse }) {
     for (const column of compiled.columns) out[column.key] = normalizeValue(row[column.key], column);
     return out;
   });
-  return { columns: compiled.columns, rows, truncated, elapsedMs: result.elapsedMs, sql: compiled.sql, params: compiled.params };
+  const sources = [...new Set([spec.table, ...(spec.joins || []).map((join) => join.table)])].map((id) => sourceInfo(catalog.get(id), id));
+  return { columns: compiled.columns, rows, sources, truncated, elapsedMs: result.elapsedMs, sql: compiled.sql, params: compiled.params };
 }
 
 // ---- expression helpers ------------------------------------------------------

@@ -105,7 +105,7 @@ export function createSearch({ catalog, reports, relationships }) {
       if (total > 0) {
         const t = entry.table;
         tableHits.push({
-          type: 'table', id: t.id, label: t.label, name: t.name, schema: t.schema, database: t.database, layer: t.layer, source: t.source,
+          type: 'table', id: t.id, label: t.label, name: t.name, schema: t.schema, database: t.database, layer: t.layer, dataLayer: t.dataLayer, source: t.source,
           domains: t.domains, columns: t.columns.length, rowCount: t.rowCount ?? null, matchedColumns,
           score: total + (all ? 12 : 0) - penalty(t.layer) + (t.isDefaultDatabase ? 1 : 0) + (t.recommendedForReporting ? 10 : 0) - (t.historicalWindow ? 20 : 0),
         });
@@ -121,7 +121,7 @@ export function createSearch({ catalog, reports, relationships }) {
       reports: reportHits.sort(byScore).slice(0, limit),
       tables: tableHits.sort(byScore).slice(0, limit * 2),
       columns: columnHits.sort(byScore).slice(0, limit).map(({ table, column }) => ({
-        type: 'column', table: table.id, tableLabel: table.label, layer: table.layer, column: column.name, label: column.label, role: column.role, dataType: column.dataType,
+        type: 'column', table: table.id, tableLabel: table.label, layer: table.layer, dataLayer: table.dataLayer, column: column.name, label: column.label, role: column.role, dataType: column.dataType,
       })),
       domains: domainHits,
     };
@@ -167,7 +167,7 @@ export function createSearch({ catalog, reports, relationships }) {
       if (!rows.length) return;
       const matched = [...new Set(rows.map((r) => conds[r.__m]?.c.name).filter(Boolean))];
       onHit({
-        table: table.id, label: table.label, layer: table.layer, source: table.source, schema: table.schema, domains: table.domains,
+        table: table.id, label: table.label, layer: table.layer, dataLayer: table.dataLayer, source: table.source, schema: table.schema, domains: table.domains,
         total: Number(rows[0].__total), matchedColumns: matched,
         columns: display.map((c) => ({ name: c.name, label: c.label })),
         rows: rows.map((r) => Object.fromEntries(display.map((c) => [c.name, plain(r[c.name])]))),

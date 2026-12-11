@@ -1,3 +1,5 @@
+import { describeDataLayer } from './data-layer.js';
+
 // Turns raw warehouse names into business-friendly labels, tags each table
 // with a business domain, and classifies every column by the job it can do
 // in a report (date, measure, dimension, key, flag).
@@ -75,9 +77,11 @@ export function describeTable({ schema, name, type }) {
   if (!source && knownSources.includes(String(schema).toLowerCase())) source = String(schema).toLowerCase();
   const label = titleCase(words.map((w) => (w === 'lists' ? 'list' : w === 'fastrack' ? 'fastrak' : w)))
     .replace(/\bDiv (\d+)/g, 'Division $1');
+  const dataLayer = describeDataLayer({ schema, name });
   return {
     label: source === 'orion' ? `Orion ${label.replace(/Operatorslist/i, 'Operator list').replace(/Fleetlist/i, 'Fleet list').replace(/Providerslists/i, 'Provider list').replace(/Providerperformance/i, 'Provider performance').replace(/Liftlease/i, 'Lift leases')}` : label || name,
-    layer: layer || (type === 'VIEW' ? 'View' : null),
+    layer: dataLayer.stage || (dataLayer.basis === 'conflict' ? null : layer) || (type === 'VIEW' ? 'View' : null),
+    dataLayer,
     source: source ? titleCase([source]) : null,
   };
 }

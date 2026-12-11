@@ -1,12 +1,13 @@
 import { runQuery, compileQuery } from '../models/query-engine.js';
 import { DOMAINS } from '../models/naming.js';
+import { sourceInfo } from '../models/data-layer.js';
 
 // HTTP handlers for everything the portal reads. All reads go through the
 // query engine (allowlisted names, bound values) and the result cache.
 
 export function createDataController({ catalog, warehouse, profiler, relationships, search, reports, freshness, ask, cache, tolls }) {
   const lite = (t) => ({
-    id: t.id, label: t.label, name: t.name, schema: t.schema, database: t.database, type: t.type, layer: t.layer, source: t.source,
+    ...sourceInfo(t), name: t.name, schema: t.schema, database: t.database, source: t.source,
     domains: t.domains, primaryDomain: t.primaryDomain, columns: t.columns.length, rowCount: t.rowCount ?? null,
     hidden: Boolean(t.hidden), versioned: Boolean(t.versionKeys), isDefaultDatabase: t.isDefaultDatabase, freshness: freshness.brief(t.id),
     historicalWindow: t.historicalWindow || null, currentSourceId: t.currentSourceId || null, recommendedForReporting: Boolean(t.recommendedForReporting),
@@ -31,7 +32,7 @@ export function createDataController({ catalog, warehouse, profiler, relationshi
         .filter((x) => x.f?.lastLoad)
         .sort((a, b) => b.f.lastLoad.localeCompare(a.f.lastLoad))
         .slice(0, 6)
-        .map((x) => ({ id: x.t.id, label: x.t.label, layer: x.t.layer, lastLoad: x.f.lastLoad, status: x.f.status }));
+        .map((x) => ({ ...sourceInfo(x.t), lastLoad: x.f.lastLoad, status: x.f.status }));
       res.json({
         catalog: catalog.summary(),
         tables: { total: tables.length, visible: visible.length },
@@ -51,7 +52,7 @@ export function createDataController({ catalog, warehouse, profiler, relationshi
       const t = catalog.require(req.params.id);
       const links = relationships.forTable(t.id).slice(0, 40).map((rel) => {
         const other = catalog.get(rel.other);
-        return { ...rel, otherLabel: other?.label || rel.other, otherLayer: other?.layer || null };
+        return { ...rel, otherLabel: other?.label || rel.other, otherLayer: other?.layer || null, otherDataLayer: sourceInfo(other, rel.other).dataLayer };
       });
       res.json({ ...lite(t), columns: t.columns, primaryDate: t.primaryDate, ingestionColumn: t.ingestionColumn, versionKeys: t.versionKeys, sqlName: t.sqlName, relationships: links, freshness: freshness.get(t.id) });
     },

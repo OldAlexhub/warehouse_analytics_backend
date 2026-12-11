@@ -5,6 +5,7 @@
 // so "no tolls" is never confused with "no data loaded for those days".
 
 import { currentSource } from './source-selection.js';
+import { sourceInfo } from './data-layer.js';
 const FLEET = 'DWH_WH.api.vw_orion_fleetlist';
 const TRANSPONDERS = 'DWH_WH.api.vw_sunpass_transponder';
 
@@ -270,7 +271,7 @@ export function createTollLookup({ catalog, warehouse, freshness, cache, ask }) 
           const row = {
             date, time: r.t || null, number: r.n || null, network: feed.network, agency: r.agency || null, plaza: r.plaza || null,
             amount: r.amount == null ? null : Number(r.amount), tag: r.tag || null, unit: r.unit || null, division: r.division || null,
-            provider: r.provider || null, driver: r.driver || null, source: feed.kind, loaded: r.loaded instanceof Date ? r.loaded.toISOString() : r.loaded || null,
+            provider: r.provider || null, driver: r.driver || null, source: feed.kind, sourceTable: sourceInfo(catalog.get(feed.table), feed.table), loaded: r.loaded instanceof Date ? r.loaded.toISOString() : r.loaded || null,
           };
           const seen = byKey.get(k);
           if (!seen) byKey.set(k, row);
@@ -295,7 +296,7 @@ export function createTollLookup({ catalog, warehouse, freshness, cache, ask }) 
         const net = (out[feed.network] ||= { network: feed.network, days: [], feeds: [] });
         net.days = [...new Set([...net.days, ...days])].sort();
         const f = freshness?.brief?.(feed.table);
-        net.feeds.push({ id: feed.id, label: feed.label, table: feed.table, kind: feed.kind, from: days[0] || null, to: days.at(-1) || null, days: days.length, lastLoad: f?.lastLoad || null });
+        net.feeds.push({ id: feed.id, label: feed.label, table: feed.table, sourceTable: sourceInfo(catalog.get(feed.table), feed.table), kind: feed.kind, from: days[0] || null, to: days.at(-1) || null, days: days.length, lastLoad: f?.lastLoad || null });
       }));
       for (const net of Object.values(out)) net.feeds.sort((a, b) => FEEDS.findIndex((f) => f.id === a.id) - FEEDS.findIndex((f) => f.id === b.id));
       return { networks: out };
