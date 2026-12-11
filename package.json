@@ -1,0 +1,20 @@
+{
+  "name": "compass-analytics-server",
+  "version": "1.0.0",
+  "description": "Compass Analytics: read-only analytics portal over the Fabric warehouse",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mssql": "^12.8.4",
+    "nodemon": "^3.1.14"
+  }
+}
