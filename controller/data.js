@@ -145,11 +145,11 @@ export function createDataController({ catalog, warehouse, profiler, relationshi
 
     /** One vehicle's tolls from every feed, by unit, plate, transponder or VIN (or a question naming one). */
     async tollLookup(req, res) {
-      res.json(await tolls.lookup(String(req.query.q || '').slice(0, 200)));
+      res.json(await tolls.lookup(String(req.query.q || '').slice(0, 200), { vehicleKey: String(req.query.vehicle || '').slice(0, 200) || undefined, fresh: req.query.fresh === '1' }));
     },
 
     async tollCoverage(req, res) {
-      res.json({ coverage: await tolls.coverage() });
+      res.json({ coverage: await tolls.coverage({ fresh: req.query.fresh === '1' }) });
     },
 
     async ask(req, res) {
