@@ -1,5 +1,6 @@
 import { runQuery } from './query-engine.js';
 import { splitWords } from './naming.js';
+import { currentSource } from './source-selection.js';
 
 // "Ask a question" without an AI service. A rule-based interpreter turns
 // plain English into the same safe query spec the reports use:
@@ -209,7 +210,7 @@ export function createAsk({ catalog, warehouse, freshness, search, cache }) {
         const id = t.id.toLowerCase().split('.');
         return parts.every((part, i) => id[id.length - parts.length + i] === part);
       });
-      if (match) return match;
+      if (match) return currentSource(catalog, match);
     }
     return null;
   }
@@ -249,7 +250,8 @@ export function createAsk({ catalog, warehouse, freshness, search, cache }) {
 
   async function dictionary(subject) {
     const hit = dictionaries.get(subject.id);
-    if (hit && Date.now() - hit.at < 60 * 60 * 1000) return hit.dims;
+    const catalogAt = catalog.summary().refreshedAt;
+    if (hit && hit.source === subject.table.id && hit.catalogAt === catalogAt && Date.now() - hit.at < 60 * 60 * 1000) return hit.dims;
     const dims = new Map();
     await Promise.all(subject.dims.filter((d) => d.values).map(async (dim) => {
       try {
@@ -264,7 +266,7 @@ export function createAsk({ catalog, warehouse, freshness, search, cache }) {
         dims.set(dim.field, result.rows.filter((r) => r.g0 !== null && String(r.g0).trim()).map((r) => ({ value: r.g0, norm: norm(r.g0), n: r.m0 })));
       } catch { /* a dimension without values still works for grouping */ }
     }));
-    dictionaries.set(subject.id, { at: Date.now(), dims });
+    dictionaries.set(subject.id, { at: Date.now(), source: subject.table.id, catalogAt, dims });
     return dims;
   }
 

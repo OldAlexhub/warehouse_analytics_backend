@@ -4,6 +4,7 @@
 // matching runs. It also returns which days each toll network has data for,
 // so "no tolls" is never confused with "no data loaded for those days".
 
+import { currentSource } from './source-selection.js';
 const FLEET = 'DWH_WH.api.vw_orion_fleetlist';
 const TRANSPONDERS = 'DWH_WH.api.vw_sunpass_transponder';
 
@@ -98,7 +99,7 @@ export function createTollLookup({ catalog, warehouse, freshness, cache, ask }) 
   const clean = (v) => (v == null ? '' : String(v).trim().toUpperCase().replace(/[\s-]/g, ''));
 
   async function fleetBy(tokens) {
-    const fleet = sql(FLEET);
+    const fleet = sql(currentSource(catalog, catalog.get(FLEET))?.id || FLEET);
     if (!fleet || !tokens.length) return [];
     const params = {};
     const ors = [

@@ -1,5 +1,6 @@
 import { compileQuery } from './query-engine.js';
 import { sourceReports } from '../reports/generated.js';
+import { currentSource } from './source-selection.js';
 
 // Ready-made reports, matched to whatever tables exist in the warehouse.
 // A report names the tables it needs by schema.name (any database) and its
@@ -15,7 +16,7 @@ export function createReports({ catalog, freshness, builtins = [] }) {
         const id = t.id.toLowerCase().split('.');
         return parts.every((part, i) => id[id.length - parts.length + i] === part);
       }).sort((a, b) => Number(b.isDefaultDatabase) - Number(a.isDefaultDatabase))[0];
-      if (match) return match;
+      if (match) return currentSource(catalog, match);
     }
     return null;
   }
@@ -57,7 +58,7 @@ export function createReports({ catalog, freshness, builtins = [] }) {
       const table = catalog.get(id);
       return { id, label: table?.label || id, ...(freshness.brief(id) || {}) };
     });
-    const rank = { stale: 3, aging: 2, unknown: 1, untracked: 1, fresh: 0 };
+    const rank = { stale: 3, aging: 2, unknown: 1, untracked: 1, historical: 1, fresh: 0 };
     const worst = sources.reduce((acc, s) => ((rank[s.status] ?? 1) > (rank[acc?.status] ?? -1) ? s : acc), null);
     const newest = sources.map((s) => s.lastLoad).filter(Boolean).sort().pop() || null;
     const oldest = sources.map((s) => s.lastLoad).filter(Boolean).sort()[0] || null;

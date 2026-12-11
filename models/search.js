@@ -107,7 +107,7 @@ export function createSearch({ catalog, reports, relationships }) {
         tableHits.push({
           type: 'table', id: t.id, label: t.label, name: t.name, schema: t.schema, database: t.database, layer: t.layer, source: t.source,
           domains: t.domains, columns: t.columns.length, rowCount: t.rowCount ?? null, matchedColumns,
-          score: total + (all ? 12 : 0) - penalty(t.layer) + (t.isDefaultDatabase ? 1 : 0),
+          score: total + (all ? 12 : 0) - penalty(t.layer) + (t.isDefaultDatabase ? 1 : 0) + (t.recommendedForReporting ? 10 : 0) - (t.historicalWindow ? 20 : 0),
         });
       }
     }

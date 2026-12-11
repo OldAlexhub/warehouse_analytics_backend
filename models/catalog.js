@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { classifyColumn, describeTable, friendlyColumnName, tagDomains, INGESTION_COLUMNS } from './naming.js';
+import { currentSource, fixedWindowOf } from './source-selection.js';
 
 // The catalog is the app's map of the warehouse: every database, table, view
 // and column the service principal can read, classified for analysis.
@@ -24,6 +25,15 @@ export function createCatalog({ warehouse, dataDir, log = console }) {
 
   function index(raw) {
     const byId = new Map(raw.tables.map((table) => [table.id, table]));
+    for (const table of raw.tables) {
+      table.currentSourceId = null;
+      table.recommendedForReporting = false;
+      if (table.historicalWindow && !table.label.endsWith(' (historical slice)')) table.label += ' (historical slice)';
+    }
+    for (const table of raw.tables) {
+      const current = currentSource({ get: (id) => byId.get(id) }, table);
+      if (current && current.id !== table.id) { table.currentSourceId = current.id; current.recommendedForReporting = true; }
+    }
     return { ...raw, byId };
   }
 
@@ -95,6 +105,16 @@ export function createCatalog({ warehouse, dataDir, log = console }) {
         maxLength: row.ml, ...info,
       });
     }
+    // Keep only the interpreted scope; SQL definitions are not cached or sent
+    // to browsers. Lack of metadata permission must not guess a live source.
+    try {
+      const views = await warehouse.query(`SELECT s.name AS s, v.name AS n, m.definition AS definition FROM ${db}.sys.views v JOIN ${db}.sys.schemas s ON s.schema_id = v.schema_id LEFT JOIN ${db}.sys.sql_modules m ON m.object_id = v.object_id`, [], { timeoutMs: 60000 });
+      for (const view of views.rows) {
+        const table = tables.get(`${database}.${view.s}.${view.n}`);
+        const window = fixedWindowOf(view.definition, database);
+        if (table && window) table.historicalWindow = window;
+      }
+    } catch { /* View definitions may be unavailable on some endpoints. */ }
     for (const table of tables.values()) finishTable(table);
     return { tables: [...tables.values()], declaredKeys };
   }

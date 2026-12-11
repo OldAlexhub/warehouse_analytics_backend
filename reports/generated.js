@@ -28,7 +28,7 @@ export function sourceReports(tables) {
       category: DOMAINS.find((d) => d.id === table.primaryDomain)?.label || 'Other', icon: 'database',
       origin: 'generated', sourceLayer: table.layer,
       description: `Explore ${table.label.toLowerCase()}: record counts${date ? ', monthly activity' : ''}${dimensions.length ? ' and category breakdowns' : ''}.`,
-      note: `Automatically created from the connected source. Counts describe records; averages are not business KPIs. ${base.latest ? 'Only the newest version of each record is included.' : 'All source records are included; repeated snapshots may affect counts.'}`,
+      note: `${table.historicalWindow ? `Historical slice: the source view restricts ${table.historicalWindow.column} to ${table.historicalWindow.from} through ${table.historicalWindow.to}. This does not indicate that the underlying feed stopped updating. ` : ''}Automatically created from the connected source. Counts describe records; averages are not business KPIs. ${base.latest ? 'Only the newest version of each record is included.' : 'All source records are included; repeated snapshots may affect counts.'}`,
       tags: ['source overview', table.source || '', table.schema, ...table.domains], needs: {}, tables: [table.id], filters, tiles,
     };
   });

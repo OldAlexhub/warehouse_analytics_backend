@@ -9,6 +9,7 @@ export function createDataController({ catalog, warehouse, profiler, relationshi
     id: t.id, label: t.label, name: t.name, schema: t.schema, database: t.database, type: t.type, layer: t.layer, source: t.source,
     domains: t.domains, primaryDomain: t.primaryDomain, columns: t.columns.length, rowCount: t.rowCount ?? null,
     hidden: Boolean(t.hidden), versioned: Boolean(t.versionKeys), isDefaultDatabase: t.isDefaultDatabase, freshness: freshness.brief(t.id),
+    historicalWindow: t.historicalWindow || null, currentSourceId: t.currentSourceId || null, recommendedForReporting: Boolean(t.recommendedForReporting),
   });
 
   async function cachedQuery(spec, fresh) {
@@ -22,7 +23,7 @@ export function createDataController({ catalog, warehouse, profiler, relationshi
       const tables = catalog.tables();
       const visible = tables.filter((t) => !t.hidden);
       const fresh = visible.map((t) => freshness.brief(t.id)).filter(Boolean);
-      const counts = { fresh: 0, aging: 0, stale: 0, unknown: 0, untracked: 0 };
+      const counts = { fresh: 0, aging: 0, stale: 0, unknown: 0, untracked: 0, historical: 0 };
       for (const f of fresh) counts[f.status] = (counts[f.status] || 0) + 1;
       const lastLoad = fresh.map((f) => f.lastLoad).filter(Boolean).sort().pop() || null;
       const recent = visible

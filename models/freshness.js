@@ -109,7 +109,9 @@ export function createFreshness({ catalog, warehouse, dataDir, log = console, on
 
   function get(id) {
     const entry = byId.get(id);
-    return entry ? { ...entry, ...describe(entry) } : null; // re-derive status: time moves on
+    if (!entry) return null;
+    const scope = catalog.get(id)?.historicalWindow;
+    return { ...entry, ...describe(entry), ...(scope && !entry.error ? { status: 'historical', cadence: 'Fixed date range' } : {}) };
   }
 
   function brief(id) {

@@ -76,7 +76,7 @@ export function describeTable({ schema, name, type }) {
   const label = titleCase(words.map((w) => (w === 'lists' ? 'list' : w === 'fastrack' ? 'fastrak' : w)))
     .replace(/\bDiv (\d+)/g, 'Division $1');
   return {
-    label: label || name,
+    label: source === 'orion' ? `Orion ${label.replace(/Operatorslist/i, 'Operator list').replace(/Fleetlist/i, 'Fleet list').replace(/Providerslists/i, 'Provider list').replace(/Providerperformance/i, 'Provider performance').replace(/Liftlease/i, 'Lift leases')}` : label || name,
     layer: layer || (type === 'VIEW' ? 'View' : null),
     source: source ? titleCase([source]) : null,
   };
