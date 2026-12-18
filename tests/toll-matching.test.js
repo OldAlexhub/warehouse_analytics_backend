@@ -110,9 +110,16 @@ test('numbered transactions with conflicting tags or vehicle owners never enter 
   }
 });
 
-function lookupFixture({ fleet = fleetRows(), registry = [], tolls = [], failDaily = false, failCoverage = false } = {}) {
+function lookupFixture({
+  fleet = fleetRows(), registry = [], tolls = [], daily = [], failDaily = false, failCoverage = false,
+  missing = [], registryColumns = [],
+} = {}) {
   const ids = ['DWH_WH.api.vw_orion_fleetlist', 'DWH_WH.api.vw_sunpass_transponder', 'DWH_WH.api.vw_tolls_sunpass', 'DWH_WH.api.vw_sunpass_transactions', 'DWH_WH.api.vw_div5_tolls_fastrack', 'DWH_WH.api.vw_fastrak_transactions'];
-  const catalog = { get: (id) => ids.includes(id) ? { id, sqlName: id, columns: [], label: id, type: 'VIEW' } : null };
+  const catalog = { get(id) {
+    if (!ids.includes(id) || missing.includes(id)) return null;
+    const columns = id.endsWith('vw_sunpass_transponder') ? registryColumns : [];
+    return { id, sqlName: id, columns, label: id, type: 'VIEW' };
+  } };
   const requests = [];
   const warehouse = { query: async (sql, params) => {
     requests.push({ sql, params });
@@ -120,12 +127,42 @@ function lookupFixture({ fleet = fleetRows(), registry = [], tolls = [], failDai
     if (sql.includes('transponder_number AS number')) return { rows: registry };
     if (sql.startsWith('SELECT DISTINCT')) { if (failCoverage) throw new Error('unavailable'); return { rows: [{ d: '2026-12-01' }] }; }
     if (sql.includes('vw_sunpass_transactions') && failDaily) throw new Error('unavailable');
+    if (sql.includes('vw_sunpass_transactions')) return { rows: daily };
     if (sql.includes('vw_tolls_sunpass')) return { rows: tolls };
     return { rows: [] };
   } };
   const cache = { through: async (_key, _tables, fn) => fn() };
   return { lookup: createTollLookup({ catalog, warehouse, cache, freshness: { brief: () => null } }), requests };
 }
+
+test('missing statement views keep daily coverage and review matches available', async () => {
+  const missing = ['DWH_WH.api.vw_tolls_sunpass', 'DWH_WH.api.vw_div5_tolls_fastrack'];
+  const { lookup, requests } = lookupFixture({ missing,
+    registry: [{ number: '115753401010', name: '4587', plate: 'AAA123-TX' }],
+    daily: [{ d: '2026-12-01', tag: '115753401010', amount: 2.5 }],
+  });
+  const coverage = await lookup.coverage();
+  for (const network of Object.values(coverage)) {
+    const statement = network.feeds.find((feed) => feed.kind === 'matched');
+    assert.equal(statement.status, 'unavailable');
+    assert.ok(missing.includes(statement.sourceTable.id));
+    assert.equal(statement.sourceTable.dataLayer.stage, null);
+    assert.deepEqual(network.days, ['2026-12-01']);
+  }
+  const result = await lookup.lookup('4587');
+  assert.deepEqual(result.coverage, coverage);
+  assert.equal(result.vehicles[0].failed.length, 2);
+  assert.deepEqual(result.vehicles[0].transactions.map((r) => r.match.status), ['review']);
+  assert.equal(result.vehicles[0].transponders.length, 1);
+  assert.doesNotMatch(requests.find((r) => r.sql.includes('transponder_number AS number')).sql, /period_start|period_end/);
+  assert.ok(requests.every(({ sql }) => !missing.some((id) => sql.includes(id))));
+});
+
+test('registry periods are still read when the source includes them', async () => {
+  const { lookup, requests } = lookupFixture({ registryColumns: [{ name: 'period_start' }, { name: 'period_end' }] });
+  await lookup.lookup('4587');
+  assert.match(requests.find((r) => r.sql.includes('transponder_number AS number')).sql, /period_start.*period_end/s);
+});
 
 test('a reused unit requires an explicit selection and never silently drops candidates', async () => {
   const fleet = fleetRows(); fleet[1].unitID = '4587';

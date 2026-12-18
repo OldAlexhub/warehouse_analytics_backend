@@ -1,7 +1,8 @@
 const STAGES = { bronze: 'Bronze', brz: 'Bronze', silver: 'Silver', slv: 'Silver', gold: 'Gold', gld: 'Gold' };
 
 /** Naming is evidence of intent, not proof that a pipeline or quality check ran. */
-export function describeDataLayer({ schema, name } = {}) {
+export function describeDataLayer(table) {
+  const { schema, name } = table ?? {};
   const evidence = [];
   const stages = new Set();
   for (const [kind, value] of [['schema', schema], ['source name', name]]) {

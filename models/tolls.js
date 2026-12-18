@@ -114,6 +114,9 @@ export function createTollLookup({ catalog, warehouse, freshness, cache, ask }) 
   async function identitySnapshot(fresh) {
     const issues = [];
     const fleetSource = currentSource(catalog, catalog.get(FLEET));
+    // Registry snapshots can omit either reporting-period column.
+    const registryColumns = catalog.get(TRANSPONDERS)?.columns ?? [];
+    const periodDate = (name) => registryColumns.some((column) => column.name === name) ? usDate(name) : 'NULL';
     async function read(id, query, label) {
       if (!sql(id)) { issues.push(`${label} is unavailable. Identity matching may be incomplete.`); return []; }
       try {
@@ -130,7 +133,7 @@ export function createTollLookup({ catalog, warehouse, freshness, cache, ask }) 
         FROM (SELECT *, DENSE_RANK() OVER (PARTITION BY id ORDER BY ingestion_date DESC) AS rn FROM ${fleetSource?.sqlName || '[missing]'}) f
         WHERE rn=1 ORDER BY unitID,vin,id`, 'Current fleet list'),
       read(TRANSPONDERS, `SELECT TOP (${IDENTITY_LIMIT + 1}) transponder_number AS number,associated_plate AS plate,friendly_name AS name,transponder_status AS status,
-        ingested_at AS loaded,master_loaded_at AS masterLoaded,TRY_CONVERT(date,period_start,101) AS periodFrom,TRY_CONVERT(date,period_end,101) AS periodTo
+        ingested_at AS loaded,master_loaded_at AS masterLoaded,${periodDate('period_start')} AS periodFrom,${periodDate('period_end')} AS periodTo
         FROM ${sql(TRANSPONDERS) || '[missing]'} ORDER BY ingested_at DESC,master_loaded_at DESC,transponder_number`, 'SunPass transponder registry'),
     ]);
     const fleet = fleetVehicles(fleetRows);
